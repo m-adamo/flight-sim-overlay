@@ -3,6 +3,71 @@
 All notable changes to Flight Sim Overlay are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-10-16
+
+### Added
+
+- Route-aware navigation display using imported SimBrief route data.
+- Full route visualization in the overlay header.
+- Active waypoint tracking and highlighting.
+- Completed, active, and future waypoint route states.
+- Theme-aware route progression styling synchronized with the flight phase timeline.
+- SimBrief waypoint identifier preservation throughout the route-tracking pipeline.
+- Enhanced telemetry payload including:
+  - `route_points`
+  - `next_waypoint`
+  - `simbrief_ete_seconds`
+  - `calculated_ete_seconds`
+  - `display_ete_seconds`
+  - `calculated_eta_formatted`
+- Route waypoint legend support for documentation and anatomy diagrams.
+
+### Changed
+
+- Header layout redesigned to prioritize route awareness.
+- Flight identity section expanded to include full route display.
+- Connection status indicators relocated closer to the flight phase indicator.
+- Callsign styling improved for visibility and readability.
+- Route progression visuals now mirror flight phase progression visuals.
+- Route awareness automatically honors the selected theme colors.
+- Navigation display now surfaces next waypoint information directly within the route strip.
+
+### Improved
+
+- Active waypoint distance calculations now use imported route geometry rather than relying solely on simulator navigation variables.
+- SimBrief route imports now preserve route fix names and identifiers.
+- Route progression is more accurate for long and complex flight plans.
+- Viewer awareness of flight routing and navigation status.
+- Ground ETA and ETE reliability when simulator-provided values are unavailable or unreliable.
+
+### Fixed
+
+- Fixed next-waypoint distance reporting scenarios that could display incorrect or zero values.
+- Fixed loss of waypoint identifiers during SimBrief route parsing.
+- Fixed route progress tracking always favoring the destination airport instead of the active route fix.
+- Fixed route visualization not exposing imported SimBrief waypoints.
+- Fixed ETE values displaying as `0h 00m` when simulator GPS timing values were unavailable.
+- Fixed ETA values displaying as `00:00Z` during gate and taxi operations.
+- Fixed route-awareness data not being available to the overlay frontend.
+
+### Navigation
+
+- Added active waypoint awareness.
+- Added distance-to-next-waypoint tracking.
+- Added route progression visualization.
+- Added route-aware telemetry enhancements.
+- Added groundwork for future direct-to waypoint support and dynamic airborne ETA/ETE calculations.
+
+### Documentation
+
+- Updated README documentation for Route Awareness.
+- Updated anatomy diagrams for Version 2.1.
+- Added documentation for active waypoint tracking and route progression visualization.
+
+### Credits
+
+Route Awareness, active waypoint tracking, navigation visualization, route progression enhancements, and ETA/ETE improvements contributed by [@madamoyyc-source](https://github.com/madamoyyc-source).
+
 ## [2.0.2] - 2026-07-25
 
 ### Security
