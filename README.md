@@ -12,15 +12,16 @@ Windows system-tray controller.
 
 | # | Component | What it does |
 |---:|---|---|
-| 1 | Flight identity | Shows the callsign and SimBrief or SayIntentions origin/destination. |
+| 1 | Flight identity & route awareness | Shows the callsign and full SimBrief route. Completed, active, and upcoming waypoints are visually differentiated and synchronized with route progress. |
 | 2 | Connection rail | Reports SimConnect, SimBrief, SayIntentions, and VATSIM health without covering the instruments. |
 | 3 | Flight phase | Displays the confirmed gate-to-gate phase using configurable hysteresis. |
-| 4 | Primary metrics | Defaults to airspeed, groundspeed, altitude, and vertical speed. Every metric can be reordered or moved. |
-| 5 | Heading instrument | Smooth magnetic heading with correct wrap-around behavior at north. |
-| 6 | Secondary metrics | Route, timing, and position data. Coordinates can be hidden as a group. |
-| 7 | Route progress | Projects the live SimConnect aircraft position onto the imported SimBrief route. Fill and marker share the same progress value. |
+| 4 | Primary telemetry | Defaults to airspeed, groundspeed, altitude, and vertical speed. Every metric can be reordered, moved, hidden, or restyled through the settings studio. |
+| 5 | Heading instrument | Smooth magnetic heading with correct wrap-around behavior at north and configurable aircraft-theme styling. |
+| 6 | Navigation & timing | Displays next waypoint distance, ETA, ETE, and route-aware navigation information. Ground ETA/ETE calculations leverage SimBrief planning data when simulator GPS timing values are unavailable or unreliable. |
+| 7 | Route progress | Projects the live SimConnect aircraft position onto the imported SimBrief route. Fill percentage, aircraft position, and route completion all share the same progress calculation. |
 | 8 | Aircraft marker | Choose from six right-facing silhouettes; the marker moves smoothly and never runs backward because of a crossing route leg. |
-| 9 | Phase timeline | Shows the complete gate-to-gate lifecycle and highlights the active stage. |
+| 9 | Flight phase timeline | Shows the complete gate-to-gate lifecycle and highlights completed, current, and upcoming phases. |
+| 10 | Active waypoint tracking | Highlights the active navigation fix and visually separates completed, active, and upcoming waypoints using the selected theme. |
 
 The previous screenshots remain available in [`screenshots/`](screenshots/).
 
