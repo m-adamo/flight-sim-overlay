@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import threading
+import time
+
 from datetime import datetime, timezone
 from typing import Any
 
@@ -52,8 +54,13 @@ class OverlayState:
             plan = self.integrations.plan()
             self.progress_tracker.set_plan(plan)
             route_progress = self.progress_tracker.update(
-                telemetry.latitude, telemetry.longitude
+                telemetry.latitude, 
+                telemetry.longitude,
             )
+            
+            if self.progress_tracker.next_waypoint_distance is not None:
+                telemetry.distance = self.progress_tracker.next_waypoint_distance
+            
             cruise_altitude = (plan or {}).get("cruiseAltitudeFt")
             phase = self.phase_detector.update(
                 telemetry,
@@ -62,7 +69,41 @@ class OverlayState:
                 cruise_altitude=cruise_altitude,
             )
             telemetry_payload = telemetry.as_dict()
-            telemetry_payload["gps_eta_formatted"] = _format_eta(telemetry.gps_eta)
+            
+            telemetry_payload["next_waypoint"] = (
+                self.progress_tracker.next_waypoint_name
+            )
+            telemetry_payload["route_points"] = [
+                point.get("ident")
+                for point in self.progress_tracker.points
+            ]
+            telemetry_payload["simbrief_ete_seconds"] = (
+                (plan or {}).get("estimatedEnrouteSeconds")
+            )
+            telemetry_payload["calculated_ete_seconds"] = (
+                telemetry_payload["simbrief_ete_seconds"]
+                if (
+                    telemetry.ground_speed is not None
+                    and telemetry.ground_speed < 45
+                )
+                else None
+            )
+            telemetry_payload["display_ete_seconds"] = (
+                telemetry_payload["calculated_ete_seconds"]
+                if telemetry_payload["calculated_ete_seconds"] is not None
+                else telemetry.gps_ete
+            )
+            display_ete = telemetry_payload["display_ete_seconds"]
+
+            telemetry_payload["calculated_eta_formatted"] = (
+                _format_eta(
+                    int(time.time()) + int(display_ete)
+                )
+                if display_ete
+                else "00:00Z"
+            )
+            telemetry_payload["gps_eta_formatted"] = _format_eta(telemetry.gps_eta
+            )
             telemetry_payload["distance_unit"] = "nm"
             return {
                 "version": __version__,

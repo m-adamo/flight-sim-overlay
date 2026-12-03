@@ -189,9 +189,18 @@ class IntegrationManager:
         if isinstance(fixes, dict):
             fixes = [fixes]
         for fix in fixes if isinstance(fixes, list) else []:
-            point = _coordinate(fix if isinstance(fix, dict) else {})
+            if not isinstance(fix, dict):
+                continue
+
+            point = _coordinate(fix)
+
             if point:
-                points.append(point)
+                point["ident"] = str(
+                    fix.get("ident")
+                    or fix.get("name")
+                    or ""
+                )
+            points.append(point)
         last = _coordinate(destination)
         if last:
             points.append(last)

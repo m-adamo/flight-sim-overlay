@@ -47,24 +47,49 @@ class RouteProgressTracker:
         self.total_nm = 0.0
         self.progress: float | None = None
 
+        self.next_waypoint_distance: float | None = None
+        self.next_waypoint_index: int | None = None
+        self.next_waypoint_name: str | None = None
+
     def set_plan(self, plan: dict[str, Any] | None) -> None:
         route_id = str((plan or {}).get("id") or "")
         if route_id == self.route_id:
             return
-        points: list[tuple[float, float]] = []
+        points: list[dict[str, Any]] = []
         for raw in (plan or {}).get("routePoints", []):
             try:
-                point = (float(raw["lat"]), float(raw["lon"]))
+                point = {
+                    "ident": str(raw.get("ident") or ""),
+                    "lat": float(raw["lat"]),
+                    "lon": float(raw["lon"]),
+                }
+                
+                coordinate = (point["lat"], point["lon"])
+                
+                if (
+                        not points
+                        or haversine_nm(
+                            (points[-1]["lat"], points[-1]["lon"]),
+                            coordinate,
+                        ) > 0.1
+                    ):
+                        points.append(point)    
+            
             except (KeyError, TypeError, ValueError):
                 continue
-            if not points or haversine_nm(points[-1], point) > 0.1:
-                points.append(point)
-        self.route_id = route_id
-        self.points = points
+            
+            self.route_id = route_id
+            self.points = points
         self.segment_lengths = [
-            haversine_nm(points[index], points[index + 1])
-            for index in range(max(0, len(points) - 1))
-        ]
+            haversine_nm(
+                (points[index]["lat"], points[index]["lon"]),
+                (
+                    points[index + 1]["lat"],
+                    points[index + 1]["lon"],
+                ),
+        )
+    for index in range(max(0, len(points) - 1))
+]
         computed_total = sum(self.segment_lengths)
         try:
             planned_total = float((plan or {}).get("distanceNm") or 0)
@@ -73,35 +98,81 @@ class RouteProgressTracker:
         self.total_nm = planned_total if planned_total > 1 else computed_total
         self.progress = None
 
+        self.next_waypoint_distance = None
+        self.next_waypoint_index = None
+        self.next_waypoint_name = None
+
     def update(self, latitude: float | None, longitude: float | None) -> float | None:
         if latitude is None or longitude is None or len(self.points) < 2:
             return self.progress
         current = (float(latitude), float(longitude))
         cumulative = 0.0
-        candidates: list[tuple[float, float]] = []
+        candidates: list[tuple[float, float, int]] = []
         computed_total = sum(self.segment_lengths)
         for index, segment_nm in enumerate(self.segment_lengths):
             fraction, cross_track_nm = _project_fraction(
-                current, self.points[index], self.points[index + 1]
+                current,
+                (
+                    self.points[index]["lat"],
+                    self.points[index]["lon"],
+                ),
+                (
+                    self.points[index + 1]["lat"],
+                    self.points[index + 1]["lon"],
+                ),
             )
             along = cumulative + fraction * segment_nm
             route_fraction = along / computed_total if computed_total else 0
-            candidates.append((cross_track_nm, route_fraction * 100))
+            candidates.append(
+                (
+                   cross_track_nm,
+                   route_fraction * 100,
+                   index,
+                )
+            )
+            
             cumulative += segment_nm
 
         # Nearest route segment wins. On looping routes prefer the closest candidate
         # that does not jump implausibly far ahead of the previously displayed value.
         candidates.sort(key=lambda candidate: candidate[0])
-        raw = candidates[0][1]
+
+        best = candidates[0]
+        best_index = best[2]
+
+        self.next_waypoint_index = best_index + 1
+
+        if self.next_waypoint_index < len(self.points):
+            next_point = self.points[self.next_waypoint_index]
+
+            self.next_waypoint_distance = haversine_nm(
+                current,
+                (
+                    next_point["lat"],
+                    next_point["lon"],
+                ),
+            ) 
+            self.next_waypoint_name = next_point.get("ident")
+        else:
+            self.next_waypoint_distance = 0.0
+            self.next_waypoint_name = None
+
+        raw = best[1]
         if self.progress is not None:
             plausible = [
                 value
-                for distance, value in candidates[:8]
+                for _, value, _ in candidates[:8]
                 if value >= self.progress - 3 and value <= self.progress + 25
             ]
             if plausible:
                 raw = min(plausible, key=lambda value: abs(value - self.progress))
-        remaining = haversine_nm(current, self.points[-1])
+        remaining = haversine_nm(
+            current,
+            (
+                self.points[-1]["lat"],
+                self.points[-1]["lon"],
+            ),
+        )
         if remaining < 1.5:
             self.progress = 100.0
             return self.progress
@@ -112,3 +183,4 @@ class RouteProgressTracker:
             self.progress = max(self.progress, self.progress * 0.82 + raw * 0.18)
         self.progress = max(0.0, min(100.0, self.progress))
         return self.progress
+
